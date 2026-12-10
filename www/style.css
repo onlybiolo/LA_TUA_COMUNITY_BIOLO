@@ -1,399 +1,78 @@
-* {
+/* =========================================
+   RESET E BASE
+   ========================================= */
+*,
+*::before,
+*::after {
     box-sizing: border-box;
     margin: 0;
     padding: 0;
 }
 
 body {
+    min-height: 100vh;
     background-color: #09090b;
     background-image:
+        radial-gradient(circle at 50% -10%, rgba(168, 85, 247, 0.14), transparent 55%),
         linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
         linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
-    background-size: 24px 24px;
+    background-size: 100% 100%, 24px 24px, 24px 24px;
     color: #e4e4e7;
     font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
-    padding: 28px 18px;
+    padding: 24px 18px 48px;
 }
 
 .container {
-    max-width: 1080px;
+    max-width: 1120px;
     margin: 0 auto;
 }
 
-.topbar {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 16px;
-    padding: 16px 20px;
-    margin-bottom: 22px;
-    background: linear-gradient(180deg, #27292e 0%, #16171a 50%, #101113 51%, #1b1d21 100%);
-    border: 1px solid #383b42;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 8px 24px rgba(0, 0, 0, 0.65);
+a {
+    color: #c084fc;
+    text-decoration: none;
 }
 
-.topbar h1 {
-    font-size: 20px;
-    font-weight: 800;
-    text-transform: uppercase;
-    letter-spacing: -0.02em;
-    color: #ffffff;
-    text-shadow: 0 2px 0 #000000;
+a:hover {
+    color: #e9d5ff;
+    text-decoration: underline;
 }
 
-.topbar h2 {
-    font-size: 12px;
-    font-weight: 400;
-    color: #9ca3af;
-    margin-top: 3px;
-}
-
-button {
-    background: linear-gradient(180deg, #f3f4f6 0%, #c8ccd2 50%, #aeb4bc 51%, #d6d9de 100%);
-    color: #09090b;
-    border: 1px solid #ffffff;
-    border-right-color: #6b7280;
-    border-bottom-color: #6b7280;
-    padding: 8px 14px;
-    font-family: inherit;
-    font-size: 12px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.02em;
-    cursor: pointer;
-    white-space: nowrap;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
-}
-
-button:hover {
-    background: linear-gradient(180deg, #ffffff 0%, #e5e7eb 50%, #d1d5db 51%, #f3f4f6 100%);
-}
-
-button:active {
-    transform: translateY(1px);
-}
-
-.grid {
-    list-style: none;
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
-    gap: 18px;
-}
-
-.card {
-    display: flex;
-    flex-direction: column;
-    background-color: #131417;
-    border: 1px solid #2e3138;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 10px 24px rgba(0, 0, 0, 0.55);
-    transition: border-color 0.15s ease;
-}
-
-.card:hover {
-    border-color: #7c8391;
-}
-
-.card-img {
-    width: 100%;
-    height: 270px;
-    background-color: #070708;
-    border-bottom: 1px solid #2e3138;
-    overflow: hidden;
-}
-
-.card-img img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    object-position: center 20%;
-    display: block;
-    transition: transform 0.25s ease;
-}
-
-.card:hover .card-img img {
-    transform: scale(1.03);
-}
-
-.card-head {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    gap: 10px;
-    padding: 12px 14px;
-    background: linear-gradient(180deg, #22242a 0%, #15161a 100%);
-    border-bottom: 1px solid #26292f;
-}
-
-.card-head h3 {
-    font-size: 20px;
-    font-weight: 800;
-    text-transform: uppercase;
-    letter-spacing: -0.02em;
-    color: #ffffff;
-}
-
-.origin {
-    font-family: "Courier New", monospace;
-    font-size: 11px;
-    color: #a1a7b3;
-    text-transform: uppercase;
-    text-align: right;
-}
-
-.meta-grid {
-    display: grid;
-    grid-template-columns: 1.6fr 1fr 1fr;
-    background-color: #0d0e11;
-    border-bottom: 1px solid #26292f;
-}
-
-.meta-cell {
-    padding: 8px 12px;
-    border-right: 1px solid #22252b;
-}
-
-.meta-cell:last-child {
-    border-right: none;
-}
-
-.meta-cell span {
-    display: block;
-    font-family: "Courier New", monospace;
-    font-size: 9px;
-    text-transform: uppercase;
-    color: #717784;
-    margin-bottom: 2px;
-}
-
-.meta-cell strong {
-    display: block;
-    font-size: 11.5px;
-    font-weight: 600;
-    color: #e4e4e7;
-}
-
-.bio {
-    flex: 1;
-    padding: 14px;
-    font-size: 12.5px;
-    line-height: 1.55;
-    color: #b4b9c4;
-}
-
-.card-foot {
-    padding: 8px 14px;
-    background-color: #0c0d10;
-    border-top: 1px solid #22252b;
-    font-family: "Courier New", monospace;
-    font-size: 10px;
-    color: #636875;
-    text-align: right;
-}
-
-@media (max-width: 640px) {
-    .topbar {
-        flex-direction: column;
-        align-items: flex-start;
-    }
-}
-
-.update-buttons {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    border-top: 1px solid #22252b;
-}
-
-.update-button,
-.delete-button {
-    width: 100%;
-    border: none;
-    padding: 9px 12px;
-    font-family: "Courier New", monospace;
-    font-size: 11px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
-    transition: all 0.15s ease;
-}
-
-.update-button {
-    background: linear-gradient(180deg, #272b33 0%, #181a20 50%, #111317 51%, #1d2026 100%);
-    color: #d4d4d8;
-    border-right: 1px solid #22252b;
-}
-
-.update-button:hover {
-    background: linear-gradient(180deg, #4b5563 0%, #374151 50%, #1f2937 51%, #374151 100%);
-    color: #ffffff;
-    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
-}
-
-.delete-button {
-    background: linear-gradient(180deg, #451216 0%, #2a0a0d 50%, #1f0608 51%, #330c10 100%);
-    color: #fca5a5;
-}
-
-.delete-button:hover {
-    background: linear-gradient(180deg, #dc2626 0%, #991b1b 50%, #7f1d1d 51%, #b91c1c 100%);
-    color: #ffffff;
-    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
-}
-
-.update-button:active,
-.delete-button:active {
-    transform: translateY(1px);
-}
-.form-box {
-    max-width: 600px;
-    margin: 0 auto;
-    padding: 20px;
-    background-color: #131417;
-    border: 1px solid #2e3138;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 10px 24px rgba(0, 0, 0, 0.55);
-}
-
-.form-box label {
-    display: block;
-    font-family: "Courier New", monospace;
-    font-size: 11px;
-    text-transform: uppercase;
-    color: #9ca3af;
-    margin-top: 12px;
-    margin-bottom: 4px;
-}
-
-.form-box label:first-of-type {
-    margin-top: 0;
-}
-
-.form-box input[type="text"],
-.form-box input[type="number"],
-.form-box input[type="url"],
-.form-box textarea {
-    width: 100%;
-    padding: 9px 10px;
-    background-color: #09090b;
-    border: 1px solid #2e3138;
-    color: #e4e4e7;
-    font-family: inherit;
-    font-size: 13px;
-}
-
-.form-box input:focus,
-.form-box textarea:focus {
-    outline: none;
-    border-color: #7c8391;
-}
-
-.form-actions {
-    margin-top: 18px;
-}
-
-.form-box {
-    max-width: 600px;
-    margin: 0 auto;
-    padding: 20px;
-    background-color: #131417;
-    border: 1px solid #2e3138;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 10px 24px rgba(0, 0, 0, 0.55);
-}
-
-.form-box label {
-    display: block;
-    font-family: "Courier New", monospace;
-    font-size: 11px;
-    text-transform: uppercase;
-    color: #9ca3af;
-    margin-top: 12px;
-    margin-bottom: 4px;
-}
-
-.form-box label:first-of-type {
-    margin-top: 0;
-}
-
-.form-box input[type="text"],
-.form-box input[type="number"],
-.form-box input[type="url"],
-.form-box textarea {
-    width: 100%;
-    padding: 9px 10px;
-    background-color: #09090b;
-    border: 1px solid #2e3138;
-    color: #e4e4e7;
-    font-family: inherit;
-    font-size: 13px;
-}
-
-.form-box input:focus,
-.form-box textarea:focus {
-    outline: none;
-    border-color: #7c8391;
-}
-
-.form-actions {
-    margin-top: 18px;
-}
-
-/* Reset base per avere dimensioni prevedibili su tutti i browser */
-* {
-    box-sizing: border-box;
-    margin: 0;
-    padding: 0;
-}
-
-/* Sfondo scuro con griglia sottile e font principale */
-body {
-    background-color: #09090b;
-    background-image:
-        linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
-    background-size: 24px 24px;
-    color: #e4e4e7;
-    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
-    padding: 28px 18px;
-}
-
-/* Contenitore centrale della pagina */
-.container {
-    max-width: 1080px;
-    margin: 0 auto;
-}
-
-/* Box in alto sopra la topbar per mostrare l'utente loggato o la modalità ospite */
+/* =========================================
+   BARRA SESSIONE UTENTE (TOP)
+   ========================================= */
 .box_sessione_utente {
-    max-width: 1080px;
+    max-width: 1120px;
     margin: 0 auto 12px auto;
-    padding: 8px 14px;
-    background-color: #111215;
-    border: 1px solid #2b2e36;
-    font-family: "Courier New", monospace;
-    font-size: 11.5px;
-    color: #b4b9c4;
+    padding: 9px 16px;
+    border-radius: 10px;
+    background: rgba(19, 20, 23, 0.9);
+    border: 1px solid rgba(255, 255, 255, 0.09);
     display: flex;
     justify-content: space-between;
     align-items: center;
+    gap: 12px;
+    font-family: "Courier New", monospace;
+    font-size: 11.5px;
+    color: #b4b9c4;
 }
 
 .box_sessione_utente a {
-    color: #ffffff;
-    text-decoration: underline;
     font-weight: 700;
+    text-decoration: underline;
 }
 
-.box_sessione_utente a:hover {
-    color: #d4d4d8;
-}
-
-/* Barra superiore con titolo e pulsanti */
+/* =========================================
+   TOPBAR E PULSANTI
+   ========================================= */
 .topbar {
     display: flex;
     justify-content: space-between;
     align-items: center;
+    flex-wrap: wrap;
     gap: 16px;
     padding: 16px 20px;
-    margin-bottom: 22px;
+    margin-bottom: 24px;
+    border-radius: 12px;
     background: linear-gradient(180deg, #27292e 0%, #16171a 50%, #101113 51%, #1b1d21 100%);
     border: 1px solid #383b42;
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 8px 24px rgba(0, 0, 0, 0.65);
@@ -415,13 +94,13 @@ body {
     margin-top: 3px;
 }
 
-/* Pulsanti standard metallici */
 button {
     background: linear-gradient(180deg, #f3f4f6 0%, #c8ccd2 50%, #aeb4bc 51%, #d6d9de 100%);
     color: #09090b;
     border: 1px solid #ffffff;
     border-right-color: #6b7280;
     border-bottom-color: #6b7280;
+    border-radius: 7px;
     padding: 8px 14px;
     font-family: inherit;
     font-size: 12px;
@@ -431,24 +110,28 @@ button {
     cursor: pointer;
     white-space: nowrap;
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+    transition: transform 0.12s ease, filter 0.15s ease;
 }
 
 button:hover:not(:disabled) {
     background: linear-gradient(180deg, #ffffff 0%, #e5e7eb 50%, #d1d5db 51%, #f3f4f6 100%);
+    transform: translateY(-1px);
 }
 
 button:active:not(:disabled) {
     transform: translateY(1px);
 }
 
-/* Stato disabilitato quando l'utente non è loggato */
 button:disabled {
-    opacity: 0.42;
+    opacity: 0.38;
     cursor: not-allowed;
+    filter: grayscale(1);
     box-shadow: none;
 }
 
-/* Griglia responsive delle card degli artisti */
+/* =========================================
+   GRIGLIA E CARD ARTISTI
+   ========================================= */
 .grid {
     list-style: none;
     display: grid;
@@ -456,21 +139,22 @@ button:disabled {
     gap: 18px;
 }
 
-/* Singola card artista */
 .card {
     display: flex;
     flex-direction: column;
+    border-radius: 12px;
+    overflow: hidden;
     background-color: #131417;
     border: 1px solid #2e3138;
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 10px 24px rgba(0, 0, 0, 0.55);
-    transition: border-color 0.15s ease;
+    transition: border-color 0.15s ease, transform 0.15s ease;
 }
 
 .card:hover {
     border-color: #7c8391;
+    transform: translateY(-2px);
 }
 
-/* Cornice immagine della card */
 .card-img {
     width: 100%;
     height: 270px;
@@ -492,7 +176,6 @@ button:disabled {
     transform: scale(1.03);
 }
 
-/* Intestazione della card: nome d'arte e provenienza */
 .card-head {
     display: flex;
     justify-content: space-between;
@@ -519,7 +202,6 @@ button:disabled {
     text-align: right;
 }
 
-/* Griglia metadati: nome, nato, debutto */
 .meta-grid {
     display: grid;
     grid-template-columns: 1.6fr 1fr 1fr;
@@ -552,7 +234,6 @@ button:disabled {
     color: #e4e4e7;
 }
 
-/* Biografia dell'artista */
 .bio {
     flex: 1;
     padding: 14px;
@@ -561,7 +242,6 @@ button:disabled {
     color: #b4b9c4;
 }
 
-/* Piede card: creatore a sinistra e data a destra */
 .card-foot {
     display: flex;
     justify-content: space-between;
@@ -576,10 +256,12 @@ button:disabled {
 }
 
 .card-foot strong {
-    color: #d4d4d8;
+    color: #e4e4e7;
 }
 
-/* Barra inferiore con pulsanti Modifica ed Elimina */
+/* =========================================
+   PULSANTI MODIFICA / ELIMINA SULLE CARD
+   ========================================= */
 .update-buttons {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -590,6 +272,7 @@ button:disabled {
 .delete-button {
     width: 100%;
     border: none;
+    border-radius: 0;
     padding: 9px 12px;
     font-family: "Courier New", monospace;
     font-size: 11px;
@@ -610,6 +293,7 @@ button:disabled {
     background: linear-gradient(180deg, #4b5563 0%, #374151 50%, #1f2937 51%, #374151 100%);
     color: #ffffff;
     text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+    transform: none;
 }
 
 .delete-button {
@@ -621,6 +305,7 @@ button:disabled {
     background: linear-gradient(180deg, #dc2626 0%, #991b1b 50%, #7f1d1d 51%, #b91c1c 100%);
     color: #ffffff;
     text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+    transform: none;
 }
 
 .update-button:active:not(:disabled),
@@ -630,15 +315,19 @@ button:disabled {
 
 .update-button:disabled,
 .delete-button:disabled {
-    opacity: 0.35;
+    opacity: 0.32;
     cursor: not-allowed;
+    filter: grayscale(1);
 }
 
-/* Contenitore form (aggiunta, modifica, login, registrazione) */
+/* =========================================
+   FORM (AGGIUNGI, MODIFICA, LOGIN, REGISTRA)
+   ========================================= */
 .form-box {
     max-width: 600px;
     margin: 0 auto;
-    padding: 20px;
+    padding: 22px;
+    border-radius: 12px;
     background-color: #131417;
     border: 1px solid #2e3138;
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 10px 24px rgba(0, 0, 0, 0.55);
@@ -658,7 +347,6 @@ button:disabled {
     margin-top: 0;
 }
 
-/* Inclusi email e password per i form di login e registrazione */
 .form-box input[type="text"],
 .form-box input[type="email"],
 .form-box input[type="password"],
@@ -666,7 +354,8 @@ button:disabled {
 .form-box input[type="url"],
 .form-box textarea {
     width: 100%;
-    padding: 9px 10px;
+    padding: 9px 11px;
+    border-radius: 7px;
     background-color: #09090b;
     border: 1px solid #2e3138;
     color: #e4e4e7;
@@ -677,19 +366,31 @@ button:disabled {
 .form-box input:focus,
 .form-box textarea:focus {
     outline: none;
-    border-color: #7c8391;
+    border-color: #c084fc;
+    box-shadow: 0 0 0 3px rgba(192, 132, 252, 0.14);
 }
 
 .form-actions {
     margin-top: 18px;
 }
 
-/* Messaggi di errore e successo */
+.container > p {
+    max-width: 600px;
+    margin: 14px auto 0;
+    text-align: center;
+    font-size: 13px;
+    color: #a1a1aa;
+}
+
+/* =========================================
+   MESSAGGI FEEDBACK
+   ========================================= */
 .error,
 .errore {
     max-width: 600px;
     margin: 0 auto 16px auto;
     padding: 10px 14px;
+    border-radius: 9px;
     background-color: #2a0a0d;
     border: 1px solid #991b1b;
     color: #fca5a5;
@@ -701,6 +402,7 @@ button:disabled {
     max-width: 600px;
     margin: 0 auto 16px auto;
     padding: 10px 14px;
+    border-radius: 9px;
     background-color: #0d2417;
     border: 1px solid #166534;
     color: #86efac;
@@ -708,16 +410,13 @@ button:disabled {
     font-size: 12px;
 }
 
-/* Adattamento mobile */
+/* =========================================
+   RESPONSIVE MOBILE
+   ========================================= */
 @media (max-width: 640px) {
-    .topbar {
-        flex-direction: column;
-        align-items: flex-start;
-    }
-
+    .topbar,
     .box_sessione_utente {
         flex-direction: column;
         align-items: flex-start;
-        gap: 4px;
     }
 }
