@@ -1,63 +1,90 @@
 <?php
+// Avvio la sessione anche qui: se l'utente è già loggato, non ha senso farlo registrare di nuovo.
+session_start();
 
-    $errore = '';
-    $successo = '';
+if (isset($_SESSION['user_id'])) {
+    header('Location: index.php');
+    exit;
+}
 
-    if($_SERVER['REQUEST_METHOD'] == 'POST') //prendo dal form post
-    {
-        //prendo i dati che mi servono
-        $username = trim($_POST['username'] ?? '');
-        $email = trim($_POST['email'] ?? '');
-        $password = trim($_POST['password'] ?? '');
-        $conferma_password = trim($_POST['conferma_password'] ?? '');
+// Variabili per mostrare eventuali messaggi di errore o conferma nell'HTML
+$errore = '';
+$successo = '';
 
-        if($username == '' || $email == '' || $password == '' || $conferma_password == '')
-        {
-            $errore = "Compila tutti i campi";
-        } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) //filter_var serve a validare o sanificare una stringa, la seconda variabile serve a capire in quale standard muoversi, in questo caso uso lo standard per le mail
-        {
-            $errore = "Inserisci un indirizzo email valido";
-        } elseif ($password != $conferma_password)
-        {
-            $errore = "Le password non coincidono";
-        } else 
-        {
-            $host = getenv('DB_HOST');
-            $db = getenv('MYSQL_DATABASE');
-            $user = getenv('MYSQL_USER');
-            $pass = getenv('MYSQL_PASSWORD');
+// Controllo se la pagina è stata richiamata inviando il form (metodo POST)
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    // Recupero i campi del form; '?? ''' evita errori se una chiave non esiste.
+    // trim() rimuove spazi inutili all'inizio e alla fine per username ed email.
+    $username = trim($_POST['username'] ?? '');
+    $email = trim($_POST['email'] ?? '');
 
-            try
-            {
-                $pdo = new PDO("mysql:host=$host;dbname=$db", $user, $pass);
+    // Per le password non uso trim(): lascio intatti eventuali spazi voluti dall'utente.
+    $password = $_POST['password'] ?? '';
+    $conferma_password = $_POST['conferma_password'] ?? '';
 
-                //prima controllo se esiste gia nel DB
-                $sqlChecker = "SELECT id FROM utenti WHERE username = ? OR email = ?";
-                $stmtChecker = $pdo->prepare($sqlChecker);
-                $stmtChecker->execute([$username, $email]);
+    // 1. Controllo che tutti i campi siano compilati
+    if ($username === '' || $email === '' || $password === '' || $conferma_password === '') {
+        $errore = 'Compila tutti i campi';
+    }
+    // 2. Controllo che l'email abbia un formato valido secondo lo standard di PHP
+    elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        $errore = 'Inserisci un indirizzo email valido';
+    }
+    // 3. Controllo che password e conferma password siano identiche
+    elseif ($password !== $conferma_password) {
+        $errore = 'Le password non coincidono';
+    }
+    // 4. Controllo minimo di lunghezza password (buona pratica base)
+    elseif (strlen($password) < 4) {
+        $errore = 'La password deve avere almeno 4 caratteri';
+    } else {
+        // Leggo i parametri del database dall'ambiente Docker, con valori di fallback
+        // nel caso una variabile non sia stata passata al container.
+        $host = getenv('DB_HOST') ?: 'db';
+        $db   = getenv('MYSQL_DATABASE') ?: 'comunity';
+        $user = getenv('MYSQL_USER') ?: 'user';
+        $pass = getenv('MYSQL_PASSWORD') ?: 'password';
 
-                //se esiste almeno un valore depefforza che lo pacco
-                if ($stmtChecker->fetch()) {
-                    $errore = "Username o email già utilizzati";
-                } else
-                {
-                    //prima hash delle pwd
-                    $password_hash = password_hash($password, PASSWORD_DEFAULT);
+        try {
+            // Creo la connessione PDO con utf8mb4 e modalità eccezioni attiva
+            $pdo = new PDO(
+                "mysql:host=$host;dbname=$db;charset=utf8mb4",
+                $user,
+                $pass,
+                [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]
+            );
 
-                    $sqlInsert = "INSERT INTO utenti (username, email, password_hash) VALUES (?, ?, ?)";
-                    $stmtInsert = $pdo->prepare($sqlInsert);
-                    $stmtInsert->execute([$username, $email, $password_hash]);
+            // Controllo se esiste già un utente con lo stesso username oppure la stessa email.
+            // Uso i segnaposto (?) con prepared statement per evitare SQL injection.
+            $sqlChecker = 'SELECT id FROM utenti WHERE username = ? OR email = ? LIMIT 1';
+            $stmtChecker = $pdo->prepare($sqlChecker);
+            $stmtChecker->execute([$username, $email]);
 
-                    $successo = "Registrazione avvenuta con successo";
-                }
+            // fetch() restituisce una riga se trova un match, oppure false se è libero
+            if ($stmtChecker->fetch()) {
+                $errore = 'Username o email già utilizzati';
+            } else {
+                // Creo l'hash sicuro della password prima di salvarla nel database:
+                // non si salva mai la password in chiaro.
+                $password_hash = password_hash($password, PASSWORD_DEFAULT);
 
+                // Inserisco il nuovo utente nella tabella "utenti"
+                $sqlInsert = 'INSERT INTO utenti (username, email, password_hash) VALUES (?, ?, ?)';
+                $stmtInsert = $pdo->prepare($sqlInsert);
+                $stmtInsert->execute([$username, $email, $password_hash]);
+
+                $successo = 'Registrazione avvenuta con successo! Ora puoi accedere.';
+
+                // Pulisco username ed email così non restano precompilati dopo la registrazione riuscita
+                $username = '';
+                $email = '';
             }
-            catch(PDOException $e)
-            {
-                $errore = "Errore nella connessione al database: " . $e->getMessage();
-            }
+        } catch (PDOException $e) {
+            // Intercetto eventuali errori di connessione o query SQL
+            $errore = 'Errore nella connessione al database: ' . $e->getMessage();
         }
     }
+}
 ?>
 <!DOCTYPE html>
 <html lang="it">
@@ -82,26 +109,32 @@
         </button>
     </header>
 
-    <?php if ($errore != ""): ?>
+    <!-- Mostro l'eventuale messaggio di errore sanificato con htmlspecialchars() -->
+    <?php if ($errore !== ''): ?>
         <div class="error">
-            <?php echo $errore; ?>
+            <?php echo htmlspecialchars($errore, ENT_QUOTES, 'UTF-8'); ?>
         </div>
     <?php endif; ?>
 
-    <?php if ($successo != ""): ?>
+    <!-- Mostro l'eventuale messaggio di successo -->
+    <?php if ($successo !== ''): ?>
         <div class="success">
-            <?php echo $successo; ?>
+            <?php echo htmlspecialchars($successo, ENT_QUOTES, 'UTF-8'); ?>
         </div>
     <?php endif; ?>
 
+    <!-- Il form invia i dati a questa stessa pagina tramite POST -->
     <form class="form-box" action="registrati.php" method="post">
 
         <label for="username">Username:</label>
+        <!-- Ripristino lo username inserito se c'è un errore, così l'utente non deve riscriverlo -->
         <input type="text" id="username" name="username"
+               value="<?php echo htmlspecialchars($username ?? '', ENT_QUOTES, 'UTF-8'); ?>"
                placeholder="Scegli uno username" required>
 
         <label for="email">Email:</label>
         <input type="email" id="email" name="email"
+               value="<?php echo htmlspecialchars($email ?? '', ENT_QUOTES, 'UTF-8'); ?>"
                placeholder="La tua email" required>
 
         <label for="password">Password:</label>

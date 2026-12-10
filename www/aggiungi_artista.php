@@ -1,49 +1,67 @@
 <?php
-    //
-    $host = 'db';
-    $db = 'comunity';
-    $user = 'user';
-    $pass = 'password';
+// Avvia o riprende la sessione per poter leggere i dati dell'utente loggato ($_SESSION).
+// Deve stare sempre prima di qualsiasi output HTML.
+session_start();
 
-    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-        $nome_arte = trim($_POST['nome_arte'] ?? '');
-        $nome = trim($_POST['nome'] ?? '') ?: null;
-        $cognome = trim($_POST['cognome'] ?? '') ?: null;
-        $anno_nascita = !empty($_POST['anno_nascita']) ? $_POST['anno_nascita'] : null;
-        $anno_debutto = !empty($_POST['anno_debutto']) ? $_POST['anno_debutto'] : null;
-        $provenienza = trim($_POST['provenienza'] ?? '') ?: null;
-        $bio = trim($_POST['bio'] ?? '') ?: null;
-        $link_foto = trim($_POST['link_foto'] ?? '') ?: null;
+// Controllo di sicurezza lato server: se l'utente non è loggato, lo rimando a login.php
+// e fermo lo script con exit. Non basta disabilitare il pulsante in index.php!
+if (!isset($_SESSION['user_id'])) {
+    header('Location: login.php');
+    exit;
+}
 
-        try {
-            $pdo = new PDO("mysql:host=$host;dbname=$db;charset=utf8mb4", $user, $pass, [
-                PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION
-            ]);
+// Includo la classe Artista per usare il suo metodo addArtista() ed evitare duplicati di codice.
+require_once 'Artista.php';
 
-            $sql = "INSERT INTO artista (nome_arte, nome, cognome, anno_nascita, anno_debutto, provenienza, bio, link_foto) VALUES (:nome_arte, :nome, :cognome, :anno_nascita, :anno_debutto, :provenienza, :bio, :link_foto)";
-            $stmt = $pdo->prepare($sql);
+$errore = '';
 
-            $stmt->execute([
-                ':nome_arte' => $nome_arte,
-                ':nome' => $nome,
-                ':cognome' => $cognome,
-                ':anno_nascita' => $anno_nascita,
-                ':anno_debutto' => $anno_debutto,
-                ':provenienza' => $provenienza,
-                ':bio' => $bio,
-                ':link_foto' => $link_foto
-            ]);
+// Controllo se il form è stato inviato con metodo POST.
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    // Recupero e ripulisco i campi del form:
+    // - nome_arte è obbligatorio (trim toglie spazi all'inizio/fine)
+    // - i campi facoltativi diventano null se lasciati vuoti, così nel DB restano NULL e non stringa vuota
+    $nome_arte    = trim($_POST['nome_arte'] ?? '');
+    $nome         = trim($_POST['nome'] ?? '') ?: null;
+    $cognome      = trim($_POST['cognome'] ?? '') ?: null;
+    $anno_nascita = !empty($_POST['anno_nascita']) ? (int) $_POST['anno_nascita'] : null;
+    $anno_debutto = !empty($_POST['anno_debutto']) ? (int) $_POST['anno_debutto'] : null;
+    $provenienza  = trim($_POST['provenienza'] ?? '') ?: null;
+    $bio          = trim($_POST['bio'] ?? '') ?: null;
+    $link_foto    = trim($_POST['link_foto'] ?? '') ?: null;
 
-            header("Location: index.php");
+    // Controllo lato server che il nome d'arte non sia vuoto (anche se c'è "required" nell'HTML).
+    if ($nome_arte === '') {
+        $errore = 'Il nome d\'arte è obbligatorio.';
+    } else {
+        // Creo un nuovo oggetto Artista e gli assegno tutti i campi del form.
+        $nuovoArtista               = new Artista();
+        $nuovoArtista->nome_arte    = $nome_arte;
+        $nuovoArtista->nome         = $nome;
+        $nuovoArtista->cognome      = $cognome;
+        $nuovoArtista->anno_nascita = $anno_nascita;
+        $nuovoArtista->anno_debutto = $anno_debutto;
+        $nuovoArtista->provenienza  = $provenienza;
+        $nuovoArtista->bio          = $bio;
+        $nuovoArtista->link_foto    = $link_foto;
+
+        // Salvo l'ID dell'utente autenticato dalla sessione: così tracciamo chi ha aggiunto l'artista.
+        // Lo prendo da $_SESSION e non dal form, così nessuno può fingere di essere un altro utente.
+        $nuovoArtista->creato_da    = (int) $_SESSION['user_id'];
+
+        $artistaRepo = new Artista();
+
+        // Chiamo addArtista(): se restituisce true reindirizzo alla home (index.php).
+        if ($artistaRepo->addArtista($nuovoArtista)) {
+            header('Location: index.php');
             exit;
-        } catch (Exception $e) {
-            echo "Errore di connessione: " . $e->getMessage();
-            exit;
+        } else {
+            $errore = 'Errore durante il salvataggio del nuovo artista.';
         }
     }
+}
 ?>
 <!DOCTYPE html>
-<html lang="it" xmlns="http://www.w3.org/1999/html" xmlns="http://www.w3.org/1999/html">
+<html lang="it">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -55,10 +73,19 @@
         <header class="topbar">
             <div>
                 <h1>Aggiungi un nuovo artista</h1>
-                <h2>Inserisci un nuovo profilo nel database</h2>
+                <h2>
+                    Inserisci un nuovo profilo nel database
+                    <!-- Mostro chi sta aggiungendo l'artista per chiarezza all'utente -->
+                    (autore: <?php echo htmlspecialchars($_SESSION['username'] ?? '', ENT_QUOTES, 'UTF-8'); ?>)
+                </h2>
             </div>
             <button type="button" onclick="window.location.href='index.php'">Torna alla lista degli artisti</button>
         </header>
+
+        <!-- Se c'è un errore di validazione o salvataggio, lo mostro in modo sicuro con htmlspecialchars -->
+        <?php if ($errore !== ''): ?>
+            <p class="errore"><?php echo htmlspecialchars($errore, ENT_QUOTES, 'UTF-8'); ?></p>
+        <?php endif; ?>
 
         <form class="form-box" action="aggiungi_artista.php" method="post">
             <label for="nome_arte">Nome d'arte:</label>
