@@ -32,6 +32,9 @@ id Primary 	int 			No 	None 		AUTO_INCREMENT 	Change Change 	Drop Drop
                 <h2>Tutti gli artisti presenti nella nostra community</h2>
             </div>
             <button onclick="window.location.href='aggiungi_artista.php'">Aggiungi un nuovo artista</button>
+            <button type="button" onclick="window.location.href='registrati.php'">
+                Pre-registrati
+            </button>
         </header>
 
         <ul class="grid">
