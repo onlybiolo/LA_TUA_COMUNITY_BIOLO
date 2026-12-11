@@ -31,7 +31,7 @@ class Utente {
         $this->username           = isset($dati['username']) ? (string) $dati['username'] : null;
         $this->email              = isset($dati['email']) ? (string) $dati['email'] : null;
         $this->password_hash      = isset($dati['password_hash']) ? (string) $dati['password_hash'] : null;
-        $this->data_registrazione = isset($dati['data_registrazione']) ? (string) $dati['data_registrazione'] : null;
+        $this->data_registrazione = isset($dati['created_at']) ? (string) $dati['created_at'] : null;
     }
 
     // Verifica la password inserita contro l'hash salvato nel database
@@ -66,29 +66,28 @@ class Utente {
         );
     }
 
-    // Recupera un utente tramite email e restituisce un oggetto Utente (o null)
     public function getUtenteByEmail(string $email): ?Utente {
-        try {
-            $pdo = $this->connect();
-            $sql = "SELECT id, username, email, password_hash, data_registrazione
-                    FROM utenti
-                    WHERE email = :email
-                    LIMIT 1";
-            $stmt = $pdo->prepare($sql);
-            $stmt->execute([':email' => $email]);
-            $riga = $stmt->fetch(PDO::FETCH_ASSOC);
+    try {
+        $pdo = $this->connect();
+        $sql = "SELECT id, username, email, password_hash, created_at
+                FROM utenti
+                WHERE email = :email
+                LIMIT 1";
+        $stmt = $pdo->prepare($sql);
+        $stmt->execute([':email' => $email]);
+        $riga = $stmt->fetch(PDO::FETCH_ASSOC);
 
-            return $riga ? new Utente($riga) : null;
-        } catch (Exception $e) {
-            return null;
-        }
+        return $riga ? new Utente($riga) : null;
+    } catch (Exception $e) {
+        return null;
     }
+}
 
     // Recupera un utente tramite username o email e restituisce un oggetto Utente (o null)
     public function getUtenteByUsernameOrEmail(string $username, string $email): ?Utente {
         try {
             $pdo = $this->connect();
-            $sql = "SELECT id, username, email, password_hash, data_registrazione
+            $sql = "SELECT id, username, email, password_hash, created_at
                     FROM utenti
                     WHERE username = :username OR email = :email
                     LIMIT 1";

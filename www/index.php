@@ -5,6 +5,7 @@ session_start();
 
 // Includo la classe Artista una sola volta per caricare i dati dal database.
 require_once 'Artista.php';
+require_once 'Valutazioni_artista.php';
 
 $artistaRepo = new Artista();
 $artisti = $artistaRepo->getArtisti();
@@ -12,6 +13,11 @@ $artisti = $artistaRepo->getArtisti();
 $isLoggato = isset($_SESSION['user_id']);
 $currentUserId = (int) ($_SESSION['user_id'] ?? 0);
 $usernameLoggato = (string) ($_SESSION['username'] ?? '');
+
+$valRepo = new Valutazioni_artista();
+$riepiloghi = $valRepo->getRiepiloghiMappa($isLoggato ? $currentUserId : null);
+
+
 ?>
 <!DOCTYPE html>
 <html lang="it">
@@ -48,6 +54,7 @@ $usernameLoggato = (string) ($_SESSION['username'] ?? '');
                     $idArtista = (int) ($artista->id ?? 0);
                     $creatoDa = $artista->etichettaAutore();
                     $puoGestire = $isLoggato && $artista->puoGestire($currentUserId, $usernameLoggato);
+                    $r = $riepiloghi[$idArtista] ?? ['like_count' => 0, 'dislike_count' => 0, 'voto_utente' => null];
                 ?>
                 <li class="card">
                     <!-- Foto dell'artista -->
@@ -59,6 +66,27 @@ $usernameLoggato = (string) ($_SESSION['username'] ?? '');
                     <!-- Nome d'arte e provenienza -->
                     <div class="card-head">
                         <h3><?php echo htmlspecialchars($artista->nome_arte ?? '', ENT_QUOTES, 'UTF-8'); ?></h3>
+                        <div class="pulsanti-valutazione">
+                            <form action="vota_artista.php" method="post">
+                                <input type="hidden" name="artista_id" value="<?php echo $idArtista; ?>">
+                                <input type="hidden" name="voto" value="1">
+                                <button type="submit"
+                                        class="like-button <?php echo $r['voto_utente'] === 1 ? 'active' : ''; ?>"
+                                        <?php if (!$isLoggato): ?>disabled title="Devi essere loggato per votare"<?php endif; ?>>
+                                    Like (<?php echo (int) $r['like_count']; ?>)
+                                </button>
+                            </form>
+
+                            <form action="vota_artista.php" method="post">
+                                <input type="hidden" name="artista_id" value="<?php echo $idArtista; ?>">
+                                <input type="hidden" name="voto" value="-1">
+                                <button type="submit"
+                                        class="dislike-button <?php echo $r['voto_utente'] === -1 ? 'active' : ''; ?>"
+                                        <?php if (!$isLoggato): ?>disabled title="Devi essere loggato per votare"<?php endif; ?>>
+                                    Dislike (<?php echo (int) $r['dislike_count']; ?>)
+                                </button>
+                            </form>
+                        </div>
                         <span class="origin">
                             <?php echo htmlspecialchars($artista->provenienza ?: '—', ENT_QUOTES, 'UTF-8'); ?>
                         </span>
