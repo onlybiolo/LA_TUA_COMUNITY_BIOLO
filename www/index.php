@@ -42,32 +42,9 @@ $isLoggato = isset($_SESSION['user_id']);
                 <h1>SoundCloud Trappers Underground Cave</h1>
                 <h2>Tutti gli artisti presenti nella nostra community</h2>
             </div>
-
-            <!-- Se $isLoggato è false, metto "disabled" così il pulsante non si può premere.
-                 Uso title="..." per mostrare un suggerimento al passaggio del mouse. -->
-            <button type="button"
-                    <?php if (!$isLoggato): ?>
-                        disabled title="Devi accedere per aggiungere un artista"
-                    <?php else: ?>
-                        onclick="window.location.href='aggiungi_artista.php'"
-                    <?php endif; ?>>
-                Aggiungi un nuovo artista
-            </button>
-
-            <!-- Se non è loggato mostro Registrazione e Login; se è loggato mostro Esci -->
-            <?php if (!$isLoggato): ?>
-                <button type="button" onclick="window.location.href='registrati.php'">
-                    Pre-registrati
-                </button>
-                <button type="button" onclick="window.location.href='login.php'">
-                    Accedi
-                </button>
-            <?php else: ?>
-                <button type="button" onclick="window.location.href='logout.php'">
-                    Esci
-                </button>
-            <?php endif; ?>
         </header>
+
+        <?php require_once 'nav.php'; ?>
 
         <!-- Griglia con tutte le card degli artisti -->
         <ul class="grid">

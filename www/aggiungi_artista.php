@@ -14,28 +14,106 @@ if (!isset($_SESSION['user_id'])) {
 require_once 'Artista.php';
 
 $errore = '';
+$annoCorrente = (int) date('Y');
+
+// Valori del form da mostrare nell'HTML: partono vuoti, poi in caso di errore
+// mantengono i campi validi e svuotano solo quelli non validi.
+$valori = [
+    'nome_arte'    => '',
+    'nome'         => '',
+    'cognome'      => '',
+    'anno_nascita' => '',
+    'anno_debutto' => '',
+    'provenienza'  => '',
+    'bio'          => '',
+    'link_foto'    => '',
+];
 
 // Controllo se il form è stato inviato con metodo POST.
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    // Recupero e ripulisco i campi del form:
-    // - nome_arte è obbligatorio (trim toglie spazi all'inizio/fine)
-    // - i campi facoltativi diventano null se lasciati vuoti, così nel DB restano NULL e non stringa vuota
-    $nome_arte    = trim($_POST['nome_arte'] ?? '');
-    $nome         = trim($_POST['nome'] ?? '') ?: null;
-    $cognome      = trim($_POST['cognome'] ?? '') ?: null;
-    $anno_nascita = !empty($_POST['anno_nascita']) ? (int) $_POST['anno_nascita'] : null;
-    $anno_debutto = !empty($_POST['anno_debutto']) ? (int) $_POST['anno_debutto'] : null;
-    $provenienza  = trim($_POST['provenienza'] ?? '') ?: null;
-    $bio          = trim($_POST['bio'] ?? '') ?: null;
-    $link_foto    = trim($_POST['link_foto'] ?? '') ?: null;
+    // Leggo i valori inviati dal form mantenendo quelli testuali/bio utili
+    $nome_arteRaw    = trim($_POST['nome_arte'] ?? '');
+    $nomeRaw         = trim($_POST['nome'] ?? '');
+    $cognomeRaw      = trim($_POST['cognome'] ?? '');
+    $annoNascitaRaw  = trim($_POST['anno_nascita'] ?? '');
+    $annoDebuttoRaw  = trim($_POST['anno_debutto'] ?? '');
+    $provenienzaRaw  = trim($_POST['provenienza'] ?? '');
+    $bioRaw          = trim($_POST['bio'] ?? '');
+    $linkFotoRaw     = trim($_POST['link_foto'] ?? '');
 
-    // Controllo lato server che il nome d'arte non sia vuoto (anche se c'è "required" nell'HTML).
-    if ($nome_arte === '') {
-        $errore = 'Il nome d\'arte è obbligatorio.';
+    // Di base conservo tutto ciò che l'utente ha scritto
+    $valori = [
+        'nome_arte'    => $nome_arteRaw,
+        'nome'         => $nomeRaw,
+        'cognome'      => $cognomeRaw,
+        'anno_nascita' => $annoNascitaRaw,
+        'anno_debutto' => $annoDebuttoRaw,
+        'provenienza'  => $provenienzaRaw,
+        'bio'          => $bioRaw,
+        'link_foto'    => $linkFotoRaw,
+    ];
+
+    $erroriCampi = [];
+
+    // 1. Nome d'arte obbligatorio
+    if ($nome_arteRaw === '') {
+        $erroriCampi[] = "Il nome d'arte è obbligatorio.";
+        $valori['nome_arte'] = '';
+    }
+
+    // 2. Validazione anno di nascita (se compilato): svuoto solo questo campo se non è valido
+    $anno_nascita = null;
+    if ($annoNascitaRaw !== '') {
+        $annoParsed = filter_var($annoNascitaRaw, FILTER_VALIDATE_INT, [
+            'options' => ['min_range' => 1900, 'max_range' => $annoCorrente]
+        ]);
+        if ($annoParsed === false) {
+            $erroriCampi[] = "Anno di nascita non valido (inserisci un anno tra 1900 e {$annoCorrente}).";
+            $valori['anno_nascita'] = ''; // svuoto solo il campo sbagliato
+        } else {
+            $anno_nascita = $annoParsed;
+        }
+    }
+
+    // 3. Validazione anno di debutto (se compilato): svuoto solo questo campo se non è valido
+    $anno_debutto = null;
+    if ($annoDebuttoRaw !== '') {
+        $debuttoParsed = filter_var($annoDebuttoRaw, FILTER_VALIDATE_INT, [
+            'options' => ['min_range' => 1900, 'max_range' => $annoCorrente]
+        ]);
+        if ($debuttoParsed === false) {
+            $erroriCampi[] = "Anno di debutto non valido (inserisci un anno tra 1900 e {$annoCorrente}).";
+            $valori['anno_debutto'] = ''; // svuoto solo il campo sbagliato
+        } else {
+            $anno_debutto = $debuttoParsed;
+        }
+    }
+
+    // 4. Validazione link foto (se compilato): svuoto solo questo campo se non è un URL valido
+    $link_foto = null;
+    if ($linkFotoRaw !== '') {
+        $scheme = strtolower((string) parse_url($linkFotoRaw, PHP_URL_SCHEME));
+        if (!filter_var($linkFotoRaw, FILTER_VALIDATE_URL) || !in_array($scheme, ['http', 'https'], true)) {
+            $erroriCampi[] = "Link foto non valido (deve iniziare con http:// o https://).";
+            $valori['link_foto'] = ''; // svuoto solo il campo sbagliato
+        } else {
+            $link_foto = $linkFotoRaw;
+        }
+    }
+
+    // Converto i campi opzionali vuoti in null per il database
+    $nome        = $nomeRaw !== '' ? $nomeRaw : null;
+    $cognome     = $cognomeRaw !== '' ? $cognomeRaw : null;
+    $provenienza = $provenienzaRaw !== '' ? $provenienzaRaw : null;
+    $bio         = $bioRaw !== '' ? $bioRaw : null;
+
+    if (!empty($erroriCampi)) {
+        // Mostro tutti gli errori trovati lasciando intatti gli altri campi
+        $errore = implode(' ', $erroriCampi);
     } else {
-        // Creo un nuovo oggetto Artista e gli assegno tutti i campi del form.
+        // Tutti i campi sono validi: creo l'oggetto Artista e salvo
         $nuovoArtista               = new Artista();
-        $nuovoArtista->nome_arte    = $nome_arte;
+        $nuovoArtista->nome_arte    = $nome_arteRaw;
         $nuovoArtista->nome         = $nome;
         $nuovoArtista->cognome      = $cognome;
         $nuovoArtista->anno_nascita = $anno_nascita;
@@ -43,14 +121,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $nuovoArtista->provenienza  = $provenienza;
         $nuovoArtista->bio          = $bio;
         $nuovoArtista->link_foto    = $link_foto;
-
-        // Salvo l'ID dell'utente autenticato dalla sessione: così tracciamo chi ha aggiunto l'artista.
-        // Lo prendo da $_SESSION e non dal form, così nessuno può fingere di essere un altro utente.
         $nuovoArtista->creato_da    = (int) $_SESSION['user_id'];
 
         $artistaRepo = new Artista();
 
-        // Chiamo addArtista(): se restituisce true reindirizzo alla home (index.php).
         if ($artistaRepo->addArtista($nuovoArtista)) {
             header('Location: index.php');
             exit;
@@ -89,28 +163,35 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         <form class="form-box" action="aggiungi_artista.php" method="post">
             <label for="nome_arte">Nome d'arte:</label>
-            <input type="text" id="nome_arte" name="nome_arte" required>
+            <input type="text" id="nome_arte" name="nome_arte"
+                   value="<?php echo htmlspecialchars($valori['nome_arte'], ENT_QUOTES, 'UTF-8'); ?>" required>
 
             <label for="nome">Nome:</label>
-            <input type="text" id="nome" name="nome">
+            <input type="text" id="nome" name="nome"
+                   value="<?php echo htmlspecialchars($valori['nome'], ENT_QUOTES, 'UTF-8'); ?>">
 
             <label for="cognome">Cognome:</label>
-            <input type="text" id="cognome" name="cognome">
+            <input type="text" id="cognome" name="cognome"
+                   value="<?php echo htmlspecialchars($valori['cognome'], ENT_QUOTES, 'UTF-8'); ?>">
 
             <label for="anno_nascita">Anno di nascita:</label>
-            <input type="number" id="anno_nascita" name="anno_nascita">
+            <input type="number" id="anno_nascita" name="anno_nascita"
+                   value="<?php echo htmlspecialchars($valori['anno_nascita'], ENT_QUOTES, 'UTF-8'); ?>">
 
             <label for="anno_debutto">Anno di debutto:</label>
-            <input type="number" id="anno_debutto" name="anno_debutto">
+            <input type="number" id="anno_debutto" name="anno_debutto"
+                   value="<?php echo htmlspecialchars($valori['anno_debutto'], ENT_QUOTES, 'UTF-8'); ?>">
 
             <label for="provenienza">Provenienza:</label>
-            <input type="text" id="provenienza" name="provenienza">
+            <input type="text" id="provenienza" name="provenienza"
+                   value="<?php echo htmlspecialchars($valori['provenienza'], ENT_QUOTES, 'UTF-8'); ?>">
 
             <label for="bio">Bio:</label>
-            <textarea id="bio" name="bio" rows="5"></textarea>
+            <textarea id="bio" name="bio" rows="5"><?php echo htmlspecialchars($valori['bio'], ENT_QUOTES, 'UTF-8'); ?></textarea>
 
             <label for="link_foto">Link foto:</label>
-            <input type="url" id="link_foto" name="link_foto">
+            <input type="url" id="link_foto" name="link_foto"
+                   value="<?php echo htmlspecialchars($valori['link_foto'], ENT_QUOTES, 'UTF-8'); ?>">
 
             <div class="form-actions">
                 <button type="submit">Aggiungi artista</button>
