@@ -10,34 +10,41 @@ if (!isset($_SESSION['user_id'])) {
     exit;
 }
 
-// Recupero l'ID dall'URL ($_GET['id']) e lo converto a intero con (int).
-// Se non è passato o non è un numero valido, (int) restituirà 0.
-$id = isset($_GET['id']) ? (int) $_GET['id'] : 0;
+require_once 'Artista.php';
+$artistaRepo = new Artista();
 
-// Verifico che l'ID sia maggiore di zero (gli ID auto-increment nel DB partono da 1).
-if ($id <= 0) {
+// Recupero l'ID dell'artista da GET o POST e lo converto a intero.
+$idArtista = isset($_GET['id']) ? (int) $_GET['id'] : 0;
+if ($idArtista <= 0 && isset($_POST['id'])) {
+    $idArtista = (int) $_POST['id'];
+}
+
+if ($idArtista <= 0) {
     header('Location: index.php');
     exit;
 }
 
-// Includo la classe Artista per usare il suo metodo deleteArtista().
-require_once 'Artista.php';
+// Controllo di proprietà lato server tramite metodo dell'oggetto Artista
+$artista = $artistaRepo->getArtistaById($idArtista);
+$currentUserId = (int) $_SESSION['user_id'];
+$usernameLoggato = (string) ($_SESSION['username'] ?? '');
+
+if (!$artista || !$artista->puoGestire($currentUserId, $usernameLoggato)) {
+    header('Location: index.php');
+    exit;
+}
 
 try {
-    // Creo l'istanza della classe e chiedo l'eliminazione del record con quell'ID.
-    // All'interno di deleteArtista() viene già usato un prepared statement (:id).
-    $artistaRepo = new Artista();
-    $eliminato = $artistaRepo->deleteArtista($id);
+    // Elimina il record tramite prepared statement dentro deleteArtista().
+    $eliminato = $artistaRepo->deleteArtista($idArtista);
 
     if ($eliminato) {
-        // Eliminazione riuscita: torno alla pagina principale.
         header('Location: index.php');
         exit;
     } else {
         echo "Errore durante l'eliminazione dell'artista.";
     }
 } catch (Exception $e) {
-    // Intercetta eventuali eccezioni inattese senza interrompere bruscamente senza contesto.
     echo "Errore: " . htmlspecialchars($e->getMessage(), ENT_QUOTES, 'UTF-8');
 }
 ?>

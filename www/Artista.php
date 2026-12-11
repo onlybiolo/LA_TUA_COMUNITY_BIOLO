@@ -1,32 +1,92 @@
 <?php
-// Classe Artista: centralizza la connessione PDO e le query CRUD sulla tabella "artista"
-// così non devi ripetere le stesse query in ogni pagina PHP.
+// Classe Artista: rappresenta il record della tabella "artista" (Modulo 8),
+// elabora i dati dell'oggetto e gestisce le operazioni CRUD tramite PDO.
 class Artista {
-    // Colonne della tabella "artista"
-    public $id;
-    public $nome_arte;
-    public $nome;
-    public $cognome;
-    public $anno_nascita;
-    public $anno_debutto;
-    public $provenienza;
-    public $bio;
-    public $link_foto;
-    public $data_inserimento;
-    public $creato_da;        // ID numerico dell'utente (chiave esterna verso utenti.id)
+    // Attributi del record (colonne della tabella "artista")
+    public ?int $id = null;
+    public ?string $nome_arte = null;
+    public ?string $nome = null;
+    public ?string $cognome = null;
+    public ?int $anno_nascita = null;
+    public ?int $anno_debutto = null;
+    public ?string $provenienza = null;
+    public ?string $bio = null;
+    public ?string $link_foto = null;
+    public ?string $data_inserimento = null;
+    public ?int $creato_da = null;
 
-    // Campo extra ricavato dalla JOIN con la tabella "utenti" (non è una colonna di "artista")
-    public $autore_username;
+    // Campo extra ottenuto tramite LEFT JOIN sulla tabella "utenti"
+    public ?string $autore_username = null;
 
-    // Parametri di connessione al database MySQL (nel tuo caso il servizio Docker "db")
-    private $host = 'db';
-    private $db = 'comunity';
-    private $user = 'user';
-    private $pass = 'password';
+    // Parametri di connessione al database MySQL (servizio Docker "db")
+    private string $host = 'db';
+    private string $db = 'comunity';
+    private string $user = 'user';
+    private string $pass = 'password';
 
-    // Crea e restituisce una connessione PDO configurata con charset utf8mb4
-    // e modalità eccezioni attiva (così gli errori SQL finiscono nei blocchi catch).
-    private function connect() {
+    // Costruttore: prende in input l'array associativo restituito dalla query SQL
+    // e costruisce l'oggetto Artista. Se $dati è vuoto, lascia i valori di default.
+    public function __construct(array $dati = []) {
+        if (empty($dati)) {
+            return;
+        }
+
+        $this->id               = isset($dati['id']) && $dati['id'] !== '' ? (int) $dati['id'] : null;
+        $this->nome_arte        = isset($dati['nome_arte']) ? (string) $dati['nome_arte'] : null;
+        $this->nome             = isset($dati['nome']) && $dati['nome'] !== '' ? (string) $dati['nome'] : null;
+        $this->cognome          = isset($dati['cognome']) && $dati['cognome'] !== '' ? (string) $dati['cognome'] : null;
+        $this->anno_nascita     = isset($dati['anno_nascita']) && $dati['anno_nascita'] !== '' ? (int) $dati['anno_nascita'] : null;
+        $this->anno_debutto     = isset($dati['anno_debutto']) && $dati['anno_debutto'] !== '' ? (int) $dati['anno_debutto'] : null;
+        $this->provenienza      = isset($dati['provenienza']) && $dati['provenienza'] !== '' ? (string) $dati['provenienza'] : null;
+        $this->bio              = isset($dati['bio']) && $dati['bio'] !== '' ? (string) $dati['bio'] : null;
+        $this->link_foto        = isset($dati['link_foto']) && $dati['link_foto'] !== '' ? (string) $dati['link_foto'] : null;
+        $this->data_inserimento = isset($dati['data_inserimento']) ? (string) $dati['data_inserimento'] : null;
+        $this->creato_da        = isset($dati['creato_da']) && $dati['creato_da'] !== '' ? (int) $dati['creato_da'] : null;
+        $this->autore_username  = isset($dati['autore_username']) && $dati['autore_username'] !== '' ? (string) $dati['autore_username'] : null;
+    }
+
+    // Elabora nome e cognome restituendo una stringa leggibile
+    public function nomeCompleto(): string {
+        $completo = trim(($this->nome ?? '') . ' ' . ($this->cognome ?? ''));
+        return $completo !== '' ? $completo : '—';
+    }
+
+    // Elabora il nome/identificativo dell'autore per la visualizzazione
+    public function etichettaAutore(): string {
+        if (!empty($this->autore_username)) {
+            return $this->autore_username;
+        }
+        if ($this->creato_da !== null) {
+            return 'Utente #' . $this->creato_da;
+        }
+        return 'Anonimo';
+    }
+
+    // Elabora anno di nascita e anno di debutto in una stringa sintetica
+    public function riepilogoAnni(): string {
+        $parti = [];
+        if ($this->anno_nascita !== null) {
+            $parti[] = 'Nato: ' . $this->anno_nascita;
+        }
+        if ($this->anno_debutto !== null) {
+            $parti[] = 'Debutto: ' . $this->anno_debutto;
+        }
+        return !empty($parti) ? implode(' · ', $parti) : 'Anni non disponibili';
+    }
+
+    // Elabora se l'utente corrente può modificare o eliminare questo record
+    public function puoGestire(int $userId, string $username = ''): bool {
+        if ($userId <= 0) {
+            return false;
+        }
+        if (strtoupper(trim($username)) === 'ROOT') {
+            return true;
+        }
+        return $this->creato_da !== null && $this->creato_da === $userId;
+    }
+
+    // Crea la connessione PDO verso il database MySQL
+    private function connect(): PDO {
         return new PDO(
             "mysql:host={$this->host};dbname={$this->db};charset=utf8mb4",
             $this->user,
@@ -35,9 +95,8 @@ class Artista {
         );
     }
 
-    // Recupera tutti gli artisti unendo la tabella "utenti" per ottenere lo username di chi li ha creati.
-    // Uso LEFT JOIN (e non INNER JOIN) così se un artista avesse creato_da = NULL verrebbe comunque mostrato.
-    public function getArtisti() {
+    // Recupera tutti i record e li trasforma in oggetti Artista tramite il costruttore
+    public function getArtisti(): array {
         try {
             $pdo = $this->connect();
             $sql = "SELECT
@@ -47,18 +106,20 @@ class Artista {
                     LEFT JOIN utenti u ON a.creato_da = u.id
                     ORDER BY a.id DESC";
             $stmt = $pdo->query($sql);
+            $righe = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-            // Converte ogni riga del risultato in un oggetto della classe Artista
-            return $stmt->fetchAll(PDO::FETCH_CLASS, 'Artista');
+            $lista = [];
+            foreach ($righe as $riga) {
+                $lista[] = new Artista($riga);
+            }
+            return $lista;
         } catch (Exception $e) {
-            echo "Errore di connessione: " . $e->getMessage();
             return [];
         }
     }
 
-    // Recupera un singolo artista tramite il suo ID (utile ad esempio in modifica_artista.php).
-    // Usa un prepared statement (:id) per prevenire SQL injection.
-    public function getArtistaById($id) {
+    // Recupera un singolo record tramite ID e restituisce un oggetto Artista (o null)
+    public function getArtistaById(int $id): ?Artista {
         try {
             $pdo = $this->connect();
             $sql = "SELECT
@@ -69,18 +130,16 @@ class Artista {
                     WHERE a.id = :id";
             $stmt = $pdo->prepare($sql);
             $stmt->execute([':id' => $id]);
-            $stmt->setFetchMode(PDO::FETCH_CLASS, 'Artista');
+            $riga = $stmt->fetch(PDO::FETCH_ASSOC);
 
-            // fetch() restituisce l'oggetto oppure false; con "?: null" uniformo a null se non trovato
-            return $stmt->fetch() ?: null;
+            return $riga ? new Artista($riga) : null;
         } catch (Exception $e) {
-            echo "Errore di connessione: " . $e->getMessage();
             return null;
         }
     }
 
-    // Inserisce un nuovo artista nel database, includendo l'ID dell'utente che lo sta aggiungendo ($artista->creato_da).
-    public function addArtista(Artista $artista) {
+    // Inserisce un nuovo record a partire da un oggetto Artista
+    public function addArtista(Artista $artista): bool {
         try {
             $pdo = $this->connect();
             $sql = "INSERT INTO artista (
@@ -101,17 +160,15 @@ class Artista {
                 ':provenienza'  => $artista->provenienza,
                 ':bio'          => $artista->bio,
                 ':link_foto'    => $artista->link_foto,
-                ':creato_da'    => $artista->creato_da
+                ':creato_da'    => $artista->creato_da,
             ]);
         } catch (Exception $e) {
-            echo "Errore di connessione: " . $e->getMessage();
             return false;
         }
     }
 
-    // Aggiorna i dati di un artista esistente tramite il suo ID.
-    // Non sovrascrivo creato_da qui, così resta salvato chi ha creato originariamente la scheda.
-    public function updateArtista(Artista $artista) {
+    // Aggiorna un record esistente a partire da un oggetto Artista
+    public function updateArtista(Artista $artista): bool {
         try {
             $pdo = $this->connect();
             $sql = "UPDATE artista
@@ -135,24 +192,21 @@ class Artista {
                 ':anno_debutto' => $artista->anno_debutto,
                 ':provenienza'  => $artista->provenienza,
                 ':bio'          => $artista->bio,
-                ':link_foto'    => $artista->link_foto
+                ':link_foto'    => $artista->link_foto,
             ]);
         } catch (Exception $e) {
-            echo "Errore di connessione: " . $e->getMessage();
             return false;
         }
     }
 
-    // Elimina un artista dal database tramite il suo ID.
-    public function deleteArtista($id) {
+    // Elimina un record tramite ID
+    public function deleteArtista(int $id): bool {
         try {
             $pdo = $this->connect();
             $stmt = $pdo->prepare("DELETE FROM artista WHERE id = :id");
             return $stmt->execute([':id' => $id]);
         } catch (Exception $e) {
-            echo "Errore di connessione: " . $e->getMessage();
             return false;
         }
     }
 }
-?>

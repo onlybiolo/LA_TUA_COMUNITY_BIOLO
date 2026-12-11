@@ -31,15 +31,14 @@ $valori = [
 
 // Controllo se il form è stato inviato con metodo POST.
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    // Leggo i valori inviati dal form mantenendo quelli testuali/bio utili
-    $nome_arteRaw    = trim($_POST['nome_arte'] ?? '');
-    $nomeRaw         = trim($_POST['nome'] ?? '');
-    $cognomeRaw      = trim($_POST['cognome'] ?? '');
-    $annoNascitaRaw  = trim($_POST['anno_nascita'] ?? '');
-    $annoDebuttoRaw  = trim($_POST['anno_debutto'] ?? '');
-    $provenienzaRaw  = trim($_POST['provenienza'] ?? '');
-    $bioRaw          = trim($_POST['bio'] ?? '');
-    $linkFotoRaw     = trim($_POST['link_foto'] ?? '');
+    $nome_arteRaw   = trim($_POST['nome_arte'] ?? '');
+    $nomeRaw        = trim($_POST['nome'] ?? '');
+    $cognomeRaw     = trim($_POST['cognome'] ?? '');
+    $annoNascitaRaw = trim($_POST['anno_nascita'] ?? '');
+    $annoDebuttoRaw = trim($_POST['anno_debutto'] ?? '');
+    $provenienzaRaw = trim($_POST['provenienza'] ?? '');
+    $bioRaw         = trim($_POST['bio'] ?? '');
+    $linkFotoRaw    = trim($_POST['link_foto'] ?? '');
 
     // Di base conservo tutto ciò che l'utente ha scritto
     $valori = [
@@ -69,7 +68,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         ]);
         if ($annoParsed === false) {
             $erroriCampi[] = "Anno di nascita non valido (inserisci un anno tra 1900 e {$annoCorrente}).";
-            $valori['anno_nascita'] = ''; // svuoto solo il campo sbagliato
+            $valori['anno_nascita'] = '';
         } else {
             $anno_nascita = $annoParsed;
         }
@@ -83,7 +82,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         ]);
         if ($debuttoParsed === false) {
             $erroriCampi[] = "Anno di debutto non valido (inserisci un anno tra 1900 e {$annoCorrente}).";
-            $valori['anno_debutto'] = ''; // svuoto solo il campo sbagliato
+            $valori['anno_debutto'] = '';
         } else {
             $anno_debutto = $debuttoParsed;
         }
@@ -95,7 +94,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $scheme = strtolower((string) parse_url($linkFotoRaw, PHP_URL_SCHEME));
         if (!filter_var($linkFotoRaw, FILTER_VALIDATE_URL) || !in_array($scheme, ['http', 'https'], true)) {
             $erroriCampi[] = "Link foto non valido (deve iniziare con http:// o https://).";
-            $valori['link_foto'] = ''; // svuoto solo il campo sbagliato
+            $valori['link_foto'] = '';
         } else {
             $link_foto = $linkFotoRaw;
         }
@@ -108,20 +107,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $bio         = $bioRaw !== '' ? $bioRaw : null;
 
     if (!empty($erroriCampi)) {
-        // Mostro tutti gli errori trovati lasciando intatti gli altri campi
         $errore = implode(' ', $erroriCampi);
     } else {
-        // Tutti i campi sono validi: creo l'oggetto Artista e salvo
-        $nuovoArtista               = new Artista();
-        $nuovoArtista->nome_arte    = $nome_arteRaw;
-        $nuovoArtista->nome         = $nome;
-        $nuovoArtista->cognome      = $cognome;
-        $nuovoArtista->anno_nascita = $anno_nascita;
-        $nuovoArtista->anno_debutto = $anno_debutto;
-        $nuovoArtista->provenienza  = $provenienza;
-        $nuovoArtista->bio          = $bio;
-        $nuovoArtista->link_foto    = $link_foto;
-        $nuovoArtista->creato_da    = (int) $_SESSION['user_id'];
+        // Costruisco l'oggetto Artista tramite array associativo e salvo nel DB
+        $nuovoArtista = new Artista([
+            'nome_arte'    => $nome_arteRaw,
+            'nome'         => $nome,
+            'cognome'      => $cognome,
+            'anno_nascita' => $anno_nascita,
+            'anno_debutto' => $anno_debutto,
+            'provenienza'  => $provenienza,
+            'bio'          => $bio,
+            'link_foto'    => $link_foto,
+            'creato_da'    => (int) $_SESSION['user_id'],
+        ]);
 
         $artistaRepo = new Artista();
 
@@ -149,14 +148,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 <h1>Aggiungi un nuovo artista</h1>
                 <h2>
                     Inserisci un nuovo profilo nel database
-                    <!-- Mostro chi sta aggiungendo l'artista per chiarezza all'utente -->
                     (autore: <?php echo htmlspecialchars($_SESSION['username'] ?? '', ENT_QUOTES, 'UTF-8'); ?>)
                 </h2>
             </div>
             <button type="button" onclick="window.location.href='index.php'">Torna alla lista degli artisti</button>
         </header>
 
-        <!-- Se c'è un errore di validazione o salvataggio, lo mostro in modo sicuro con htmlspecialchars -->
+        <?php if (file_exists('nav.php')) { require_once 'nav.php'; } ?>
+
         <?php if ($errore !== ''): ?>
             <p class="errore"><?php echo htmlspecialchars($errore, ENT_QUOTES, 'UTF-8'); ?></p>
         <?php endif; ?>

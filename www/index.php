@@ -6,15 +6,12 @@ session_start();
 // Includo la classe Artista una sola volta per caricare i dati dal database.
 require_once 'Artista.php';
 
-// Creo l'istanza del repository e recupero tutti gli artisti.
-// Se in Artista::getArtisti() fai una LEFT JOIN con "utenti", potrai usare
-// anche $artista->autore_username; in alternativa puoi usare $artista->creato_da.
 $artistaRepo = new Artista();
 $artisti = $artistaRepo->getArtisti();
 
-// Variabile booleana comoda: vale true se l'utente ha effettuato il login, false se è ospite.
-// Controllo user_id (impostato in login.php) così sappiamo che è un utente autenticato.
 $isLoggato = isset($_SESSION['user_id']);
+$currentUserId = (int) ($_SESSION['user_id'] ?? 0);
+$usernameLoggato = (string) ($_SESSION['username'] ?? '');
 ?>
 <!DOCTYPE html>
 <html lang="it">
@@ -28,10 +25,8 @@ $isLoggato = isset($_SESSION['user_id']);
     <!-- Box in alto con lo stato dell'utente -->
     <div class="box_sessione_utente">
         <?php if ($isLoggato && isset($_SESSION['username'])): ?>
-            <!-- Utente loggato: mostro il suo username sanificato contro XSS -->
             <p>Benvenuto, <?php echo htmlspecialchars($_SESSION['username'], ENT_QUOTES, 'UTF-8'); ?>!</p>
         <?php else: ?>
-            <!-- Utente non loggato: avviso che le azioni di modifica sono bloccate -->
             <p>Modalità ospite: <a href="login.php">accedi</a> per aggiungere, modificare o eliminare artisti.</p>
         <?php endif; ?>
     </div>
@@ -50,12 +45,9 @@ $isLoggato = isset($_SESSION['user_id']);
         <ul class="grid">
             <?php foreach ($artisti as $artista): ?>
                 <?php
-                    // Converto l'id a intero per sicurezza prima di inserirlo negli URL
                     $idArtista = (int) ($artista->id ?? 0);
-
-                    // Recupero chi ha aggiunto l'artista: prima provo autore_username (dalla JOIN),
-                    // poi creato_da (se hai salvato l'ID o il nome), altrimenti 'Anonimo'.
-                    $creatoDa = $artista->autore_username ?? $artista->creato_da ?? 'Anonimo';
+                    $creatoDa = $artista->etichettaAutore();
+                    $puoGestire = $isLoggato && $artista->puoGestire($currentUserId, $usernameLoggato);
                 ?>
                 <li class="card">
                     <!-- Foto dell'artista -->
@@ -77,10 +69,7 @@ $isLoggato = isset($_SESSION['user_id']);
                         <div class="meta-cell">
                             <span>Nome</span>
                             <strong>
-                                <?php
-                                    $nomeCompleto = trim(($artista->nome ?? '') . ' ' . ($artista->cognome ?? ''));
-                                    echo htmlspecialchars($nomeCompleto ?: '—', ENT_QUOTES, 'UTF-8');
-                                ?>
+                                <?php echo htmlspecialchars($artista->nomeCompleto(), ENT_QUOTES, 'UTF-8'); ?>
                             </strong>
                         </div>
                         <div class="meta-cell">
@@ -104,15 +93,15 @@ $isLoggato = isset($_SESSION['user_id']);
 
                     <!-- Piede della card: mostra chi ha creato la scheda e la data di inserimento -->
                     <div class="card-foot">
-                        <span>Creato da: <strong><?php echo htmlspecialchars((string) $creatoDa, ENT_QUOTES, 'UTF-8'); ?></strong></span>
+                        <span>Creato da: <strong><?php echo htmlspecialchars($creatoDa, ENT_QUOTES, 'UTF-8'); ?></strong></span>
                         <span><?php echo htmlspecialchars($artista->data_inserimento ?? '', ENT_QUOTES, 'UTF-8'); ?></span>
                     </div>
 
-                    <!-- Pulsanti Modifica ed Elimina: disabilitati se l'utente non è loggato -->
+                    <!-- Pulsanti Modifica ed Elimina -->
                     <div class="update-buttons">
                         <button type="button" class="update-button"
-                                <?php if (!$isLoggato): ?>
-                                    disabled title="Devi accedere per modificare"
+                                <?php if (!$puoGestire): ?>
+                                    disabled title="Puoi modificare solo gli artisti creati da te"
                                 <?php else: ?>
                                     onclick="window.location.href='modifica_artista.php?id=<?php echo $idArtista; ?>'"
                                 <?php endif; ?>>
@@ -120,8 +109,8 @@ $isLoggato = isset($_SESSION['user_id']);
                         </button>
 
                         <button type="button" class="delete-button"
-                                <?php if (!$isLoggato): ?>
-                                    disabled title="Devi accedere per eliminare"
+                                <?php if (!$puoGestire): ?>
+                                    disabled title="Puoi eliminare solo gli artisti creati da te"
                                 <?php else: ?>
                                     onclick="if (confirm('Sei sicuro di voler eliminare questo artista?')) { window.location.href='elimina_artista.php?id=<?php echo $idArtista; ?>'; }"
                                 <?php endif; ?>>
